@@ -11,7 +11,7 @@ routes = [
 directory = "./public"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
-run_worker_first = ["/api/*", "/auth/*", "/ev", "/i", "/i/*", "/sitemap.xml", "/llms.txt", "/llms-full.txt", "/bridges", "/bridges/*"]
+run_worker_first = ["/.well-known/oauth-authorization-server", "/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/*", "/learn", "/learn/*", "/api/*", "/auth/*", "/ev", "/i", "/i/*", "/sitemap.xml", "/llms.txt", "/llms-full.txt", "/bridges", "/bridges/*"]
 
 [[d1_databases]]
 binding = "DB"
@@ -31,7 +31,7 @@ binding = "AI"
 # Bridges: its two pages are bundled into the worker as text.
 [[rules]]
 type = "Text"
-globs = ["bridges/**/*.html"]
+globs = ["bridges/**/*.html", "learn/*.html"]
 fallthrough = true
 
 [vars]
