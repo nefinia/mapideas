@@ -4,8 +4,17 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f8f6ee;color:#192f30;font:16px/1.5 system-ui,sans-serif}main,header{width:min(1080px,91%);margin:auto}header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}header{padding:21px 0;border-bottom:1px solid #d6d7ce}b{font: bold 22px Georgia}button,input,textarea,select{font:inherit;color:inherit;padding:12px 16px;border:1px solid #c5ccc5;border-radius:12px;background:white;max-width:100%}button{cursor:pointer;font-weight:550;font-size:15px}button:hover,button.active{background:#dce9df;border-color:#427369}nav button,.link{background:none;border-color:transparent;padding:9px}button:disabled{opacity:.6;cursor:wait}.solid{background:#194e46;color:white;border:0}.solid:hover{background:#306b62}h1,h2,h3{font:normal clamp(40px,5.1vw,68px)/1.06 Georgia;letter-spacing:-.04em;margin:19px 0 29px}h2{font-size:34px}h3{font-size:26px;letter-spacing:-.02em}em{color:#287466}small,label{display:block;color:#546862;font:12px/1.6 monospace;letter-spacing:.08em;text-transform:uppercase}section{padding:48px 0}.hero{display:grid;grid-template-columns:1.55fr 1fr;align-items:center;gap:3%}form{display:flex;background:white;padding:6px;border:1px solid #b2c2bc;border-radius:17px}input{flex:1;min-width:0;border:none}textarea,select{width:100%;margin:8px 0 16px}.deck{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:12px 0 40px}.card{padding:22px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;min-height:190px;border:none;border-radius:19px}.card:hover{box-shadow:inset 0 0 0 2px #39675d}.card span{font:normal 26px/1.13 Georgia;letter-spacing:-.02em;margin:16px 0}.card svg{width:100%;height:62px}svg{width:100%;display:block}.article{max-width:710px;margin:auto;padding:36px 0 80px}.article p{white-space:pre-line;font:21px/1.55 Georgia}.choice{width:100%;text-align:left;margin-bottom:9px}.note{background:#e5ebe0;padding:18px;border-radius:13px;margin:15px 0}.muted{color:#546862;font-size:14px;margin-top:12px}#msg{color:#973a29}a{color:inherit}hr{border:none;border-top:1px solid #ced5cd;margin:28px 0}main{overflow-wrap:anywhere;padding-bottom:48px}footer{margin-top:42px;border-top:1px solid #ccd3cb;padding:18px 0}.map{background:#183937;color:#fff;border-radius:22px;padding:12px;margin:16px auto;max-width:720px}.map g{cursor:pointer}.map g:hover text{fill:#ffcb7c}
 @media(max-width:720px){.hero,.deck{grid-template-columns:1fr}.hero>svg{display:none}section{padding:34px 0}.card{min-height:150px}.card svg{height:44px}header{padding:12px 0;gap:6px}nav{gap:4px}nav button{font-size:14px}input{padding:10px 6px}h1{font-size:43px}.article p{font-size:19px}.deck{gap:10px}}
+summary{cursor:pointer;padding:12px 0;color:#236858;font-weight:550}
+details{margin:12px 0}#tools{position:fixed;bottom:max(18px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#143f3c;padding:6px;border-radius:20px;box-shadow:0 6px 24px #132f3033;width:max-content;max-width:96vw;z-index:5}
+#tools button{background:transparent;color:white;border:0;padding:12px 10px}#tools button:hover{background:#356762}
+::selection{background:#f8cb84;color:#143f3c}.article{padding-bottom:135px}
+.hero>svg{animation:drift 8s ease-in-out infinite} @keyframes drift{50%{transform:translateY(-9px) rotate(3deg)}}
+.map g{animation:appear .35s ease-out} @keyframes appear{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+#random{background:#f3dfc5;margin-top:18px}#status{font-size:10px}
+@media(max-width:720px){.hero>svg{display:block;width:135px;grid-row:1;margin:auto}#status{display:none}header{justify-content:center}#tools button{font-size:13px;padding:12px 7px}}
 </style>
-<header><b>✳ Map of Ideas</b><nav><button data-nav="home">Learn</button><button data-nav="map">My map</button><button data-nav="connect">Connect</button></nav><small id="status"></small></header>
+<header><b>✳ Map of Ideas</b><nav><button data-nav="home">Learn</button><button data-nav="map">My map</button><button data-nav="connect" aria-label="Connect chats" title="Connect chats">⋯</button></nav><small id="status"></small></header>
 <main><div role="alert" id="msg"></div><div id="view"></div></main>
 <script>
 const $=s=>document.querySelector(s), view=$('#view'), local=location.protocol==='file:'||['localhost','127.0.0.1'].includes(location.hostname);
@@ -18,7 +27,8 @@ const lessons=[
 let sampleRestore=null;let items=[],rev=0,ready=false,busy=false;
 const on=(selector,fn)=>$(selector).onclick=fn;
 function show(html,tab='home'){
- view.innerHTML=html;$('#msg').textContent='';scrollTo(0,0);
+ if(typeof speechSynthesis!=='undefined')speechSynthesis.cancel();
+ document.onselectionchange=null;view.innerHTML=html;$('#msg').textContent='';scrollTo(0,0);
  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.nav===tab));
  $('#status').textContent=local?'On this device':'Private · '+items.length+' saved';
 }
@@ -43,9 +53,9 @@ function art(i){
 function home(){
  if(sampleRestore)sampleRestore();
  const last=items.at(-1);
- show('<section class="hero"><div><small>Personal learning atlas</small><h1>What do you want<br>to <em>learn today?</em></h1><form><input required maxlength="220" aria-label="Topic" placeholder="Ask a question or enter a topic"><button class="solid">Explore ↗</button></form><div class="muted">'+(local?'Try a lesson or start a topic with your own notes.':'Explore sends only your topic to Claude using the site’s API budget.')+'</div></div><svg viewBox="0 0 400 320" aria-hidden="true"><circle cx="200" cy="160" r="137" fill="#e1eadf"/><g stroke="#448779" fill="none">'+[0,45,90,135].map(a=>'<ellipse cx="200" cy="160" rx="185" ry="58" transform="rotate('+a+' 200 160)"/>').join('')+'</g><circle cx="200" cy="160" r="37" fill="#1e554e"/><path d="M200 135Q201 159 224 160Q201 161 200 185Q199 161 176 160Q199 159 200 135" fill="#faf6ec"/><circle cx="70" cy="30" r="11" fill="#df7945"/><circle cx="331" cy="290" r="9" fill="#7765aa"/><circle cx="385" cy="160" r="7" fill="#1e554e"/></svg></section>'+
+ show('<section class="hero"><div><h1>What do you want<br>to <em>learn today?</em></h1><form><input required maxlength="220" aria-label="Topic" placeholder="Ask a question or enter a topic"><button class="solid">Explore ↗</button></form><div class="muted">'+(local?'Offline preview · New topics open as notes.':'Explore sends only your topic to Claude using the site’s API budget.')+'</div><button id="random">✳ Surprise me</button></div><svg viewBox="0 0 400 320" aria-hidden="true"><circle cx="200" cy="160" r="137" fill="#e1eadf"/><g stroke="#448779" fill="none">'+[0,45,90,135].map(a=>'<ellipse cx="200" cy="160" rx="185" ry="58" transform="rotate('+a+' 200 160)"/>').join('')+'</g><circle cx="200" cy="160" r="37" fill="#1e554e"/><path d="M200 135Q201 159 224 160Q201 161 200 185Q199 161 176 160Q199 159 200 135" fill="#faf6ec"/><circle cx="70" cy="30" r="11" fill="#df7945"/><circle cx="331" cy="290" r="9" fill="#7765aa"/><circle cx="385" cy="160" r="7" fill="#1e554e"/></svg></section>'+
  (last?'<button id="recent" class="choice">Revisit &nbsp; '+esc(last.title)+' ↗</button>':'')+
- '<div class="row"><h3>Ideas to explore</h3><button class="link" id="random">✳ Surprise me</button></div><div class="deck">'+lessons.map((l,i)=>'<button class="card" style="background:'+palette[i]+'"><small>'+l.tag+'</small><span>'+l.title+'</span>'+art(i)+'</button>').join('')+'</div><button id="own">＋ Add my own idea</button> <button id="sample">Explore a sample map ✳</button>');
+ '<details><summary>Browse lessons</summary><div class="deck">'+lessons.map((l,i)=>'<button class="card" style="background:'+palette[i]+'"><small>'+l.tag+'</small><span>'+l.title+'</span>'+art(i)+'</button>').join('')+'</div><button id="own">＋ Add my own idea</button></details> <button id="sample">Explore a sample map →</button>');
  if(last)on('#recent',()=>article(last));
  document.querySelectorAll('.card').forEach((b,i)=>b.onclick=()=>article(items.find(x=>x.title===lessons[i].title)||lessons[i]));
  on('#sample',()=>{if(items.some(x=>x.id==='sample-0'))return map(items.find(x=>x.id==='sample-0'));
@@ -76,17 +86,58 @@ function article(l){
  if(sampleRestore){show('<div class="article"><button id="back">← Sample map</button><h2>'+esc(l.title)+'</h2><p>'+esc(l.body)+'</p><button id="leave">Exit sample</button></div>','map');on('#back',()=>map(l));on('#leave',home);return}
  let result=l.result;
  show('<div class="article"><button id="back" class="link">← '+(l.id?'My map':'Learn')+'</button><hr><small>'+esc(l.tag||'Personal idea')+'</small>'+
- (l.title?'<h2>'+esc(l.title)+'</h2>':'<input id="title" placeholder="Name this idea" maxlength="220">')+'<p>'+esc(l.body)+'</p>'+
- (l.question?'<h3>'+esc(l.question)+'</h3>'+l.choices.map(c=>'<button class="choice">'+esc(c)+'</button>').join('')+'<div role="status" id="answer"></div>':'')+
- '<hr><label for="notes">What do you want to remember?</label><textarea rows="4" id="notes" placeholder="A thought, example or open question…">'+esc(l.note)+'</textarea><label for="concepts">Shared concepts · separate with commas</label><input id="concepts" style="width:100%;margin-bottom:20px" maxlength="200" value="'+esc(l.concepts)+'" placeholder="e.g. Fourier analysis, Sound"><label for="parent">Connect to</label><select id="parent"><option value="">Independent idea</option>'+items.filter(x=>x.id!==l.id).map(x=>'<option value="'+esc(x.id)+'" '+(l.parent===x.id?'selected':'')+'>'+esc(x.title)+'</option>').join('')+'</select><input id="relation" style="width:100%" placeholder="How do they connect?" value="'+esc(l.relation)+'"><hr><button class="solid" id="save">'+(l.id?'Save changes':'Save to my map')+' →</button>'+
+ (l.title?'<h2>'+esc(l.title)+'</h2>':'<input id="title" placeholder="Name this idea" maxlength="220">')+'<p id="reading">'+esc(l.body)+'</p>'+
+ (l.body?'<div class="muted">Select words to listen, take a note or grow your map.</div><div id="tools" hidden><button id="listen">▷ Listen</button><button id="note">＋ Note</button><button id="star">✳ Add to map</button><button id="dismiss" aria-label="Close">×</button></div><div id="feedback" role="status"></div>':'')+
+ (l.question?'<details><summary>Test yourself</summary><h3>'+esc(l.question)+'</h3>'+l.choices.map(c=>'<button class="choice">'+esc(c)+'</button>').join('')+'<div role="status" id="answer"></div></details>':'')+
+ '<details id="extras" '+(!l.body||l.note?'open':'')+'><summary>Notes & connections</summary><label for="notes">What do you want to remember?</label><textarea rows="4" id="notes" placeholder="A thought, example or open question…">'+esc(l.note)+'</textarea><label for="concepts">Shared concepts · separate with commas</label><input id="concepts" style="width:100%;margin-bottom:20px" maxlength="200" value="'+esc(l.concepts)+'" placeholder="e.g. Fourier analysis, Sound"><label for="parent">Connect to</label><select id="parent"><option value="">Independent idea</option>'+items.filter(x=>x.id!==l.id).map(x=>'<option value="'+esc(x.id)+'" '+(l.parent===x.id?'selected':'')+'>'+esc(x.title)+'</option>').join('')+'</select><input id="relation" style="width:100%" placeholder="How do they connect?" value="'+esc(l.relation)+'"></details><hr><button class="solid" id="save">'+(l.id?'Save changes':'Save to my map')+' →</button>'+
  (l.id&&l.next?'<hr><small>Explore next'+(local?'':' · Sends question to Claude')+'</small><button class="link" id="next">'+esc(l.next)+' ↗</button>':'')+'</div>');
  on('#back',l.id?map:home);
  document.querySelectorAll('.choice').forEach((b,i)=>b.onclick=()=>{
  result=i===l.correct?'Correct':'Review';$('#answer').innerHTML='<div class="note">'+(result==='Correct'?'Correct. ':'Try again. ')+esc(l.why)+'</div>'
  });
+ let currentId=l.id;
+ const snapshot=()=>{
+ currentId ||=crypto.randomUUID();
+ return {...l,title:l.title||$('#title').value.trim(),concepts:$('#concepts').value,result,id:currentId,parent:$('#parent').value,note:$('#notes').value,relation:$('#relation').value}
+ };
+ document.onselectionchange=null;
+ if(l.body){
+  const toolbar=$('#tools'),reading=$('#reading');
+  let words='';
+  const hide=()=>{toolbar.hidden=true;words='';if(typeof speechSynthesis!=='undefined')speechSynthesis.cancel();$('#listen').textContent='▷ Listen'};
+  document.onselectionchange=()=>{
+   if(!reading.isConnected)return;
+   const sel=getSelection();
+   if(!sel||!reading.contains(sel.anchorNode)||!reading.contains(sel.focusNode)||!sel.toString().trim())return;
+   words=sel.toString().trim();toolbar.hidden=false;
+  };
+  toolbar.onpointerdown=e=>{if(e.pointerType==='mouse')e.preventDefault()};
+  on('#dismiss',hide);
+  on('#listen',()=>{
+   if(typeof speechSynthesis==='undefined'){ $('#feedback').textContent='Audio is unavailable in this browser.';return }
+   if(speechSynthesis.speaking){speechSynthesis.cancel();$('#listen').textContent='▷ Listen';return}
+   const speech=new SpeechSynthesisUtterance(words);
+   speech.lang=l.tag?.startsWith('French')&&/\b(je|tu|que|viens|vienne|veux|il|venir|ce|soir)\b/i.test(words)?'fr-FR':'en-US';
+   speech.onend=()=>$('#listen')&&($('#listen').textContent='▷ Listen');
+   speech.onerror=()=>{if($('#feedback'))$('#feedback').textContent='Playback stopped.'};
+   $('#listen').textContent='■ Stop';speechSynthesis.speak(speech)
+  });
+  on('#note',()=>{
+   const notes=$('#notes');notes.value+=(notes.value?'\n':'')+'“'+words+'” ';
+   hide();$('#extras').open=true;notes.focus()
+  });
+  on('#star',()=>run(async()=>{
+   if(words.length>220)throw Error('Choose a shorter phrase for the star.');
+   const parent=snapshot(), phrase=words;
+   const exists=items.some(x=>x.parent===parent.id&&x.title.toLowerCase()===phrase.toLowerCase());
+   if(!exists)await save([...items.filter(x=>x.id!==parent.id),parent,{id:crypto.randomUUID(),title:phrase,body:'',parent:parent.id,relation:'Selected passage',concepts:phrase}]);
+   hide();$('#feedback').textContent='✳ '+phrase+' is linked to this lesson in My map.';
+   $('#save').textContent='Save changes →'
+  }))
+ }
  on('#save',()=>run(async()=>{
  const title=l.title||$('#title').value.trim();if(!title)throw Error('Give the idea a name.');
- const item={...l,title,concepts:$('#concepts').value,result,id:l.id||crypto.randomUUID(),parent:$('#parent').value,note:$('#notes').value,relation:$('#relation').value};
+ const item=snapshot();
  await save([...items.filter(x=>x.id!==item.id),item]);map()
  }));
  if($('#next'))on('#next',()=>explore(l.next,l.id))
